@@ -43,3 +43,16 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Signing + Firebase secrets — never commit
+android/key.properties
+android/app/upload-keystore.jks
+android/app/google-services.json
+
+# Generated debug-info bundles for obfuscated builds
+build/debug_info/
+
+# Local env / dev key file
+.env
+.env.local
+

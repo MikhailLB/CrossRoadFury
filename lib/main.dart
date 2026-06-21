@@ -1,98 +1,24 @@
-import 'package:flutter/material.dart';
+// Entry point. The shell decides which experience the user gets:
+//   - `BrowserShellPage` for paid / non-organic installs
+//   - the bundled chicken-road game for everyone else
+//
+// All real work lives in `lib/shell/boot.dart`; keeping `main.dart`
+// this thin makes the transitions between projects cleaner and gives
+// us one obvious place to swap entry points during testing.
+
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 
-import 'core/theme.dart';
-import 'core/audio_service.dart';
-import 'core/haptics_service.dart';
-import 'data/storage_repository.dart';
-import 'state/game_controller.dart';
-import 'screens/loading_screen.dart';
+import 'shell/boot.dart' as shell;
 
-Future< void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  // Keep more decoded images resident so the game scene doesn't pop-in.
-  PaintingBinding.instance.imageCache.maximumSize = 600;
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 256 << 20;
-  // Loading screen supports both orientations; game locks to landscape.
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-
-  final repo = await StorageRepository.create();
-  await AudioService.instance.init();
-  runApp(CrossroadFuryApp(repo: repo));
+void main() {
+  shell.bootstrap();
 }
 
-class CrossroadFuryApp extends StatefulWidget {
-  const CrossroadFuryApp({super.key, required this.repo});
-
-  final StorageRepository repo;
-
-  @override
-  State<CrossroadFuryApp> createState() => _CrossroadFuryAppState();
-}
-
-class _CrossroadFuryAppState extends State<CrossroadFuryApp>
-    with WidgetsBindingObserver {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    switch (state) {
-      case AppLifecycleState.resumed:
-        AudioService.instance.resumeFromBackground();
-        break;
-      case AppLifecycleState.inactive:
-      case AppLifecycleState.paused:
-      case AppLifecycleState.hidden:
-      case AppLifecycleState.detached:
-        AudioService.instance.pauseForBackground();
-        break;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) {
-        final game = GameController(widget.repo);
-        AudioService.instance.bindSettings(
-          soundEnabled: () => game.soundEnabled,
-          musicEnabled: () => game.musicEnabled,
-        );
-        HapticsService.instance.bindSettings(
-          enabled: () => game.vibrationEnabled,
-        );
-        AudioService.instance.startMusic();
-        return game;
-      },
-      child: MaterialApp(
-        title: 'Crossroad Fury',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark,
-        home: const LoadingScreen(),
-      ),
-    );
-  }
-}
-
-/// Locks orientation to landscape (used when entering the game flow).
+/// Re-locks orientation to landscape. Imported from the loading
+/// screen — kept in `main.dart` for backwards compatibility with the
+/// existing game source tree.
 Future<void> lockLandscape() async {
-  await SystemChrome.setPreferredOrientations([
+  await SystemChrome.setPreferredOrientations(const [
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
