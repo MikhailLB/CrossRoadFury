@@ -1,0 +1,16 @@
+flutter_native_splash:
+  # Branded splash: game icon centered on a black background, shown while the
+  # engine boots — so there is no empty black "is it lagging?" gap, and it
+  # flows straight into the (also black) Flutter loading screen.
+  color: "#000000"
+  image: assets/icon/app_icon.png
+
+  android_12:
+    color: "#000000"
+    image: assets/icon/app_icon.png
+    icon_background_color: "#000000"
+
+  android: true
+  ios: true
+  web: false
+  fullscreen: true
